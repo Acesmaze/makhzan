@@ -96,8 +96,9 @@ table .nm{font-size:inherit;font-weight:400;line-height:normal}
  #pa th{background:#16244f;color:#fff;font-size:14px}#pa tbody tr:nth-child(even){background:#eef1fa}
  #pa td.nn,#pa th.nn{width:44px;background:#dfe5f7;color:#16244f;font-weight:700}#pa th.nn{background:#0d1636;color:#fff}
  #pa td.nmc{font-size:15px}#pa td.bl{color:#16244f;font-size:16px}#pa tr.neg td.bl{color:#c00000}#pa tr.zr td{color:#888}}
+#mk.on{background:#c2410c;color:#fff;border-color:#c2410c;font-weight:700}
 </style></head><body>
-<div class="tb"><button id="bk" style="display:none">🏠 الرئيسية</button><b>مخزن حجاج — للقراءة فقط</b><input id="q" type="search" placeholder="بحث (Ctrl+F)  مثال: 78 0.7" autocomplete="off"><select id="cs"></select><button id="vm"></button><button id="pr" title="طباعة القسم المختار" style="display:none">🖨 طباعة</button><button id="zo" class="zb" title="تصغير الجدول">🔍−</button><button id="zi" class="zb" title="تكبير الجدول">🔍＋</button><button id="dl" title="تحميل ملف الإكسيل الأصلي من الجهاز الرئيسي">⬇ تحميل الإكسيل</button><small>آخر تحديث <span id="asof">—</span> · <span id="sync"></span></small></div>
+<div class="tb"><button id="bk" style="display:none">🏠 الرئيسية</button><b>مخزن حجاج — للقراءة فقط</b><input id="q" type="search" placeholder="بحث (Ctrl+F)  مثال: 78 0.7" autocomplete="off"><select id="cs"></select><button id="vm"></button><button id="mk" title="وضع التسويق: الأصناف اللي عليها رصيد بس، وطباعة بيان للعملاء">📣 تسويق</button><button id="pr" title="طباعة القسم المختار" style="display:none">🖨 طباعة</button><button id="zo" class="zb" title="تصغير الجدول">🔍−</button><button id="zi" class="zb" title="تكبير الجدول">🔍＋</button><button id="dl" title="تحميل ملف الإكسيل الأصلي من الجهاز الرئيسي">⬇ تحميل الإكسيل</button><small>آخر تحديث <span id="asof">—</span> · <span id="sync"></span></small></div>
 <div class="rb" id="rb"><span id="wl">تصفية:</span><select id="w"><option value="all">كل المخازن</option><option>الكبير</option><option>الشامى</option><option>المصنع</option></select><label><input type="checkbox" id="f" checked> فيه رصيد فقط</label><label><input type="checkbox" id="mm"> ⚠ عدم تطابق فقط</label><label><input type="checkbox" id="sh"> إظهار المخفي في الإكسيل</label><button id="ex" title="ينسخ الأصناف اللي اتجردت، تلصقها في إكسيل">نسخ نتيجة الجرد</button></div>
 <div class="rb" id="onb" style="display:none"><b></b><button id="oc">✕ رجوع لكل الأصناف</button></div>
 <div class="fb"><span class="nb" id="nb">A1</span><span class="fx">fx</span><div id="fv"></div></div>
@@ -123,19 +124,27 @@ function build(D){M=new Map();AL=[];TT=D.titles||[];TTL={};CATS.length=1;(D.cats
 /* البحث: كلمات عادية تتطابق، والأرقام (سمك/عرض) بتجيب الأقرب */
 function dist(d,nums){if(!d)return 1e9;let s=0;nums.forEach(v=>{if(v<=3)s+=1.5*Math.abs(d[0]-v)/Math.max(v,.1);else s+=Math.abs(d[1]-v)/v});return s}
 function numItems_unused(){const c={};[...M.values()].filter(o=>o.r&&!o.extra).sort((a,b)=>a.r-b.r).forEach(o=>{const k=catOf(o.n)||"";o.no=c[k]=(c[k]||0)+1})}
-function run(){$("onb").style.display=ONLY?"":"none";$("onb").firstElementChild.textContent=ONLY?"عرض صنف واحد فقط: "+ONLY.trim():"";const toks=nz($("q").value).split(" ").filter(Boolean),nums=[],docs=[],txt=[];
- toks.forEach(t=>{if(/^[0-9.]+$/.test(t)){const v=parseFloat(t);(v>=400||(/^\d+$/.test(t)&&t.length>=4))?docs.push(t):isP(CAT)?txt.push(t):nums.push(v)}else txt.push(t)});
- const near=new Map();
- if(nums.length){const sc=[...M.values()].filter(o=>o.dim&&txt.every(t=>o.k.includes(t))).map(o=>[dist(o.dim,nums),o]).sort((a,b)=>a[0]-b[0]);
-  const ex=sc.filter(x=>x[0]<1e-6).length,cut=Math.max(12,ex);sc.slice(0,cut).forEach(x=>near.set(x[1].n,x[0]))}
- const ok=k=>txt.every(t=>k.includes(t))&&docs.every(t=>k.includes(t));
- if(TAB==="bal"){LIST=[...M.values()].filter(o=>{if(ONLY)return o.n===ONLY;if(!ok(o.k)&&!(nums.length&&!docs.length&&near.has(o.n)))return false;if(nums.length&&!near.has(o.n))return false;
+function parseQ(){const raw=$("q").value.replace(/(\d)\s*و\s*(?=\d)/g,"$1 , ");const parts=raw.split(/[,،;؛]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);if(!parts.length)parts.push("");
+ const gs=parts.map(p=>{const toks=nz(p).split(" ").filter(Boolean),nums=[],docs=[],txt=[];
+  toks.forEach(t=>{if(/^[0-9.]+$/.test(t)){const v=parseFloat(t);(v>=400||(/^\d+$/.test(t)&&t.length>=4))?docs.push(t):isP(CAT)?txt.push(t):nums.push(v)}else txt.push(t)});return{toks,nums,docs,txt,near:new Map()}});
+ const base=gs.find(g=>g.txt.length);if(base)gs.forEach(g=>{if(!g.txt.length)g.txt=base.txt});   /* "لفائف 0.5 و 0.7": الاسم بيتكرر على كل مجموعة */
+ gs.forEach(g=>{if(g.nums.length){const sc=[...M.values()].filter(o=>o.dim&&g.txt.every(t=>o.k.includes(t))).map(o=>[dist(o.dim,g.nums),o]).sort((a,b)=>a[0]-b[0]);
+  const ex=sc.filter(x=>x[0]<1e-6).length,cut=Math.max(12,ex);sc.slice(0,cut).forEach(x=>g.near.set(x[1].n,x[0]))}});
+ return gs}
+const gmatch=(g,k,n)=>{if(!(g.txt.every(t=>k.includes(t))&&g.docs.every(t=>k.includes(t))||(g.nums.length&&!g.docs.length&&g.near.has(n))))return null;if(g.nums.length&&!g.near.has(n))return null;return g.nums.length?g.near.get(n):0};
+let MK=false;
+const mkOk=o=>!o.extra&&!o.hd&&(o.bn>0||o.bw>0);   /* تسويق: بس الأصناف الموجودة في شيت الرصيد وعليها رصيد */
+function run(){$("onb").style.display=ONLY?"":"none";$("onb").firstElementChild.textContent=ONLY?"عرض صنف واحد فقط: "+ONLY.trim():"";
+ const gs=parseQ(),anyN=gs.some(g=>g.nums.length),RK=new Map();
+ const best=(k,n)=>{let r=null;gs.forEach((g,i)=>{const v=gmatch(g,k,n);if(v!=null&&r==null)r=[i,v]});if(r)RK.set(n,r);return r};
+ const mkS=MK?new Set([...M.values()].filter(mkOk).map(o=>o.n)):null;
+ if(TAB==="bal"){LIST=[...M.values()].filter(o=>{if(ONLY)return o.n===ONLY;if(mkS&&!mkS.has(o.n))return false;if(!best(o.k,o.n))return false;
    const b=W==="all"?{w:o.bw,n:o.bn}:(o.wh[W]||{w:0,n:0});if(W!=="all"&&!b.w&&!b.n)return false;return (SHH||!o.hd)&&(!F||b.w>0||b.n>0)&&(!MM||mis(o))});
-  if(nums.length)LIST.sort((a,b)=>near.get(a.n)-near.get(b.n)||a.r-b.r)}
- else{LIST=AL.filter(m=>m.t===(TAB==="in"?"i":"o")&&(!ONLY||m.name===ONLY)&&ok(m.k)&&(!nums.length||near.has(m.name)));
-  if(nums.length)LIST.sort((a,b)=>near.get(a.name)-near.get(b.name)||(b.d<a.d?-1:b.d>a.d?1:0))}
+  if(anyN)LIST.sort((a,b)=>RK.get(a.n)[0]-RK.get(b.n)[0]||RK.get(a.n)[1]-RK.get(b.n)[1]||a.r-b.r)}
+ else{LIST=AL.filter(m=>m.t===(TAB==="in"?"i":"o")&&(!ONLY||m.name===ONLY)&&(!mkS||mkS.has(m.name))&&best(m.k,m.name));
+  if(anyN)LIST.sort((a,b)=>RK.get(a.name)[0]-RK.get(b.name)[0]||RK.get(a.name)[1]-RK.get(b.name)[1]||(b.d<a.d?-1:b.d>a.d?1:0))}
  if(CAT)LIST=LIST.filter(x=>catOf(x.n||x.name)===CAT);
- if(TAB==="bal")LIST.forEach((o,i)=>o.no=i+1);FIL=!!(toks.length||W!=="all"||F);SHOWN=300;SM=60;S={ar:0,ac:0,fr:0,fc:0};VIEW==="sm"?cards():paint()}
+ if(TAB==="bal")LIST.forEach((o,i)=>o.no=i+1);FIL=!!(gs.some(g=>g.toks.length)||W!=="all"||F);SHOWN=300;SM=60;S={ar:0,ac:0,fr:0,fc:0};VIEW==="sm"?cards():paint()}
 let FIL=false;
 const nc=(x,e)=>x==null?'<td class="n z'+(e||"")+'">-</td>':'<td class="n'+(x<0?" neg":x===0?" z":"")+(e||"")+'">'+(x===0?"0":fm(x))+'</td>',nwv=(o,x)=>o.nw?null:x;
 /* خلية مدموجة في الإكسيل (زي رقم البسكول لعدة أصناف): بتتعرض كخلية واحدة والقيمة في نص المجموعة */
@@ -257,7 +266,7 @@ function openPD(){if(CAT===null)return;const it=pItems();let h='<div class="pdb"
  +'<label><input type="radio" name="ps" value="sel"> أصناف معينة أختارها</label>'
  +'<div id="pls" style="display:none"><input id="pq" type="search" placeholder="بحث في الأصناف"><div class="pbt"><button id="pall">تحديد الكل</button><button id="pnone">إلغاء الكل</button> <span id="pcn"></span></div><div id="pl">'
  +it.map((x,i)=>'<label data-k="'+esc(nz(x.n))+'"><input type="checkbox" value="'+i+'"> '+(x.no?'<b>'+x.no+'</b> ':'')+esc(x.n.trim())+'</label>').join("")+'</div></div>'
- +'<label><input type="checkbox" id="pfull"> نسخة كاملة بكل الأعمدة (الافتراضي: نسخة مبسطة)</label>'
+ +(MK?'<label><input type="checkbox" id="pnote"> إظهار الملاحظات والجهات (الافتراضي: مخفية عن العميل)</label>':'<label><input type="checkbox" id="pfull"> نسخة كاملة بكل الأعمدة (الافتراضي: نسخة مبسطة)</label>')
  +'<div class="pbt"><button id="pgo" class="go">🖨 اطبع</button><button id="pcx">إلغاء</button></div></div>';
  const d=$("pd");d.innerHTML=h;d.style.display="flex";
  const cnt=()=>{$("pcn").textContent=d.querySelectorAll('#pl input:checked').length+" مختار"};
@@ -266,11 +275,15 @@ function openPD(){if(CAT===null)return;const it=pItems();let h='<div class="pdb"
  $("pl").onchange=cnt;cnt();$("pq").oninput=()=>{const q=nz($("pq").value).split(" ").filter(Boolean);d.querySelectorAll('#pl label').forEach(l=>l.hidden=!q.every(t=>l.dataset.k.includes(t)))};
  $("pcx").onclick=()=>{d.style.display="none"};d.onclick=e=>{if(e.target===d)d.style.display="none"};
  $("pgo").onclick=()=>{let pick=null;if(d.querySelector('[name=ps]:checked').value==="sel"){pick=new Set([...d.querySelectorAll('#pl input:checked')].map(c=>it[+c.value].n));if(!pick.size){alert("اختار صنف واحد على الأقل");return}}
-  d.style.display="none";doPrint(pick,$("pfull").checked)}}
-function doPrint(pick,full){const P=isP(CAT),W2=isW(CAT),bal=TAB==="bal",cn=(CATS.find(c=>c.id===CAT)||{}).n||"";
+  d.style.display="none";doPrint(pick,MK?false:$("pfull").checked,MK&&$("pnote").checked)}}
+function doPrint(pick,full,nt){const P=isP(CAT),W2=isW(CAT),bal=TAB==="bal",cn=(CATS.find(c=>c.id===CAT)||{}).n||"";
  const E=x=>esc(x==null||x===""?"":x),N=x=>x==null?"-":x===0?"0":fm(x),wt=!P||W2;
  const tt=bal?"الرصيد":TAB==="in"?"الإضافات":"المنصرف";let h,b="",rows=LIST.filter(x=>!pick||pick.has(bal?x.n:x.name));
- if(bal){const sm=!full;
+ if(MK&&bal){h="<th class=nn>بند</th><th>الصنف</th>"+(P?"<th>النوع</th>":"")+"<th>العدد</th>"+(wt?"<th>الوزن</th>":"")+(nt?"<th>ملاحظات</th>":"");
+  rows.forEach(o=>{b+="<tr><td class=nn>"+(o.no||"—")+"</td><td class='l nmc'>"+E(o.n.trim())+"</td>"+(P?"<td>"+E(o.store)+"</td>":"")+"<td class='b bl'>"+N(o.bn)+"</td>"+(wt?"<td class='b'>"+N(nwv(o,o.bw))+"</td>":"")+(nt?"<td class='l'>"+E(o.note)+"</td>":"")+"</tr>"})}
+ else if(MK){h="<th>التاريخ</th><th>رقم الأذن</th><th>الصنف</th>"+(wt?"<th>وزن</th>":"")+"<th>عدد</th>"+(nt?"<th>"+(TAB==="in"?"وارد من":"منصرف الى")+"</th><th>ملاحظات</th>":"");
+  rows.forEach(m=>{b+="<tr><td>"+E(m.d)+"</td><td>"+E(m.doc)+"</td><td class='l nmc'>"+E(m.name.trim())+"</td>"+(wt?"<td>"+N(m.w)+"</td>":"")+"<td class='b bl'>"+N(m.c)+"</td>"+(nt?"<td class='l'>"+E(m.p)+"</td><td class='l'>"+E([m.h,m.note].filter(Boolean).join(" - "))+"</td>":"")+"</tr>"})}
+ else if(bal){const sm=!full;
   if(sm)h="<th class=nn>بند</th><th>الصنف</th>"+(P?"<th>النوع</th>":"")+"<th>العدد</th>"+(wt?"<th>الوزن</th>":"")+"<th>تفاصيل / ملاحظات</th>";
   else h="<th class=nn>بند</th><th>الصنف</th>"+(P?"<th>النوع</th>":"")+""+(wt?"<th>وزن أول</th>":"")+"<th>عدد أول</th>"+(wt?"<th>وزن إضافات</th>":"")+"<th>عدد إضافات</th>"+(wt?"<th>وزن صرف</th>":"")+"<th>عدد صرف</th>"+(wt?"<th>وزن رصيد</th>":"")+"<th>عدد رصيد</th><th>ملاحظات</th>";
   rows.forEach(o=>{const cl=o.bn<0?" neg":(!o.bn&&!o.bw)?" zr":"",det=o.cust?"📌 "+o.cust:(P?o.note:["الكبير","الشامى","الجديد"].map((k,j)=>o.ex[j]?k+" "+fm(o.ex[j]):"").filter(Boolean).join(" · ")+(o.note?" — "+o.note:""));
@@ -278,9 +291,9 @@ function doPrint(pick,full){const P=isP(CAT),W2=isW(CAT),bal=TAB==="bal",cn=(CAT
     :(wt?"<td>"+N(nwv(o,o.ow))+"</td>":"")+"<td>"+N(o.on)+"</td>"+(wt?"<td>"+N(nwv(o,o.iw))+"</td>":"")+"<td>"+N(o.inn)+"</td>"+(wt?"<td>"+N(nwv(o,o.xw))+"</td>":"")+"<td>"+N(o.xn)+"</td>"+(wt?"<td class='b'>"+N(nwv(o,o.bw))+"</td>":"")+"<td class='b bl'>"+N(o.bn)+"</td><td class='l'>"+E(det)+"</td>")+"</tr>"})}
  else{h="<th>التاريخ</th><th>رقم الأذن</th><th>امر الشغل</th><th>الصنف</th>"+(wt?"<th>وزن</th>":"")+"<th>عدد</th><th>"+(TAB==="in"?"وارد من":"منصرف الى")+"</th><th>ملاحظات</th>";
   rows.forEach(m=>{b+="<tr><td>"+E(m.d)+"</td><td>"+E(m.doc)+"</td><td>"+E(m.wo)+"</td><td class='l nmc'>"+E(m.name.trim())+"</td>"+(wt?"<td>"+N(m.w)+"</td>":"")+"<td class='b bl'>"+N(m.c)+"</td><td class='l'>"+E(m.p)+"</td><td class='l'>"+E([m.h,m.note].filter(Boolean).join(" - "))+"</td></tr>"})}
- $("pa").innerHTML="<h2>مخزن حجاج — "+E(cn)+" — "+tt+"</h2><p>"+rows.length+" "+(bal?"صنف":"حركة")+(pick?" (أصناف مختارة)":"")+" · تاريخ الطباعة "+new Date().toLocaleDateString("ar-EG")+" · آخر تحديث "+E($("asof").textContent)+"</p><table><thead><tr>"+h+"</tr></thead><tbody>"+b+"</tbody></table>";
+ $("pa").innerHTML="<h2>مخزن حجاج — "+E(cn)+" — "+(MK?"بيان "+tt:tt)+"</h2><p>"+rows.length+" "+(bal?"صنف":"حركة")+(pick?" (أصناف مختارة)":"")+" · تاريخ الطباعة "+new Date().toLocaleDateString("ar-EG")+" · آخر تحديث "+E($("asof").textContent)+"</p><table><thead><tr>"+h+"</tr></thead><tbody>"+b+"</tbody></table>";
  window.print()}
-$("pr").onclick=openPD;window.addEventListener("afterprint",()=>{$("pa").innerHTML=""});
+$("pr").onclick=openPD;$("mk").onclick=()=>{MK=!MK;document.body.classList.toggle("mk",MK);$("mk").classList.toggle("on",MK);$("mk").textContent=MK?"📣 تسويق ✓":"📣 تسويق";run()};window.addEventListener("afterprint",()=>{$("pa").innerHTML=""});
 function setCat(c){CAT=c;fillCs();$("cs").value=c||CATS[0].id;const pp=isP(c);if(pp&&W!=="all"){W="all";$("w").value="all"}$("w").style.display=$("wl").style.display=pp?"none":"";document.body.classList.toggle("hm",VIEW==="sm"&&c===null);$("bk").style.display=VIEW==="sm"&&c===null?"none":"";$("gw").scrollTop=0;$("cv").scrollTop=0;$("pr").style.display=c===null?"none":"";if(M.size)run()}
 function fillCs(){let o=CATS.map(c=>[c.id,c.n]);if([...M.values()].some(x=>catOf(x.n)==="ot"))o.push(["ot","أخرى"]);const h=o.map(x=>'<option value="'+x[0]+'">'+x[1]+"</option>").join("");if($("cs").innerHTML!==h)$("cs").innerHTML=h}
 $("cs").onchange=e=>{OPEN=null;ONLY=null;$("q").value="";setCat(e.target.value)};
