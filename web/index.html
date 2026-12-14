@@ -314,13 +314,39 @@ function openPD(){if(CAT===null)return;const it=pItems();let h='<div class="pdb"
  $("pcx").onclick=()=>{d.style.display="none"};d.onclick=e=>{if(e.target===d)d.style.display="none"};
  $("pgo").onclick=()=>{let pick=null;if(d.querySelector('[name=ps]:checked').value==="sel"){pick=new Set([...d.querySelectorAll('#pl input:checked')].map(c=>it[+c.value].n));if(!pick.size){alert("اختار صنف واحد على الأقل");return}}
   d.style.display="none";doPrint(pick,MK?false:$("pfull").checked,MK&&$("pnote").checked)}}
+const loadJS=u=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=()=>no(new Error("load "+u));document.head.appendChild(e)});
+const isMob=()=>matchMedia("(pointer:coarse)").matches||innerWidth<700;
+function toast(h,keep){let t=$("tst");if(!t){t=document.createElement("div");t.id="tst";t.style.cssText="position:fixed;left:12px;right:12px;bottom:70px;background:#16244f;color:#fff;padding:12px 14px;border-radius:12px;z-index:300;font-size:16px;text-align:center;direction:rtl";document.body.appendChild(t)}t.innerHTML=h;t.style.display="block";clearTimeout(t._t);if(!keep)t._t=setTimeout(()=>t.style.display="none",4000)}
+const outPrint=t=>{if(isMob())pdfOut(t);else window.print()};
+/* موبايل: بدل نافذة الطباعة بنعمل ملف PDF ونشاركه/نحمّله على طول */
+async function pdfOut(name){const fn=String(name||"بيان").replace(/<[^>]*>/g,"").replace(/[\\\/:*?"<>|—()]+/g," ").replace(/\s+/g," ").trim()+" "+new Date().toISOString().slice(0,10);let st=null,box=null,fr=null,ok=true;const pa=$("pa");
+ try{toast("⏳ بجهّز الملف...",true);
+  if(!window.html2canvas)await loadJS("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  if(!window.jspdf)await loadJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  let css="";for(const ss of document.styleSheets){let rs;try{rs=ss.cssRules}catch(_){continue}for(const r of rs)if(r.type===CSSRule.MEDIA_RULE&&/print/.test(r.media.mediaText))for(const q of r.cssRules)if(q.type===CSSRule.STYLE_RULE&&/#pa\b/.test(q.selectorText)&&!/:not\(/.test(q.selectorText))css+=q.cssText.replace(/#pa\b/g,"#pdfbox")+"\n"}
+  const ff=getComputedStyle(document.body).fontFamily;fr=document.createElement("iframe");fr.style.cssText="position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0";document.body.appendChild(fr);
+  const d=fr.contentDocument;d.open();d.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>'+css.replace(/#pdfbox/g,"body")+"body{margin:0;width:900px;background:#fff;direction:rtl;font-family:"+ff+"}.ph{display:flex;align-items:center;gap:12px}.ph img{height:62px;width:auto}table{width:100%;border-collapse:collapse}</style></head><body>"+pa.innerHTML+"</body></html>");d.close();
+  box=d.body;await new Promise(r=>setTimeout(r,300));
+  const R=box.getBoundingClientRect(),top=e=>e.getBoundingClientRect().top-R.top,th=box.querySelector("thead"),hh=th?th.offsetHeight:0,hy=th?top(th):0,tot=box.ownerDocument.documentElement.scrollHeight;
+  const k=(595-48)/900,H=(842-48)/k,bots=[...box.querySelectorAll("tbody tr")].map(r=>top(r)+r.offsetHeight),pg=[];let y=0;
+  while(y<tot-1){const cap=y+(pg.length?H-hh:H);let end=tot;if(end>cap){end=cap;for(let i=bots.length-1;i>=0;i--)if(bots[i]<=cap&&bots[i]>y+20){end=bots[i];break}}pg.push([y,end]);y=end}
+  const cv=(a,b)=>html2canvas(box,{scale:2,backgroundColor:"#fff",x:R.left,y:R.top+a,width:900,height:b-a,windowWidth:900,scrollX:0,scrollY:0});
+  const pdf=new window.jspdf.jsPDF({unit:"pt",format:"a4"});const hc=th?await cv(hy,hy+hh):null;
+  for(let i=0;i<pg.length;i++){toast("⏳ صفحة "+(i+1)+" من "+pg.length,true);if(i)pdf.addPage();let oy=24;if(i&&hc){pdf.addImage(hc.toDataURL("image/jpeg",.92),"JPEG",24,oy,900*k,hh*k);oy+=hh*k}
+   const c=await cv(pg[i][0],pg[i][1]);pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",24,oy,900*k,(pg[i][1]-pg[i][0])*k)}
+  const fa="Makhzan-"+new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")+".pdf",blob=pdf.output("blob"),file=new File([blob],fa,{type:"application/pdf"});
+  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fa;document.body.appendChild(a);a.click();a.remove();   /* تحميل على طول */
+  window.__pdf=file;const can=navigator.canShare&&navigator.canShare({files:[file]});
+  toast("✓ الملف اتحمّل ("+fa+')<br><a href="'+u+'" target="_blank" style="color:#ffd">📄 فتح</a>'+(can?' &nbsp;·&nbsp; <b style="color:#ffd" onclick="navigator.share({files:[window.__pdf],title:window.__pdf.name}).catch(()=>{})">📤 مشاركة / حفظ</b>':"")+' &nbsp;·&nbsp; <b onclick="this.parentNode.style.display=\'none\'">✕</b>',true)
+ }catch(e){ok=false;toast("ماقدرتش أعمل الملف، هفتح الطباعة العادية");setTimeout(()=>window.print(),600)}
+ finally{if(st)st.remove();if(fr)fr.remove();if(ok)pa.innerHTML=""}}
 const PH=t=>'<div class="ph"><img src="'+LOGO+'" alt=""><h2>'+t+"</h2></div>";
 function printItem(n,det){const o=M.get(n);if(!o)return;const P=isP(CAT),wt=!P||isW(CAT),nt=!!det,E=x=>esc(x==null||x===""?"":x),N=x=>x==null?"-":x===0?"0":fm(x);
  const mv=o.mv.filter(mvOk).reverse();let b="";let ci=0,co=0,wi=0,wo=0;
  mv.forEach(m=>{const i=m.t==="i";if(i){ci+=m.c;wi+=m.w||0}else{co+=m.c;wo+=m.w||0}b+="<tr class='"+(i?"mi":"mo")+"'><td>"+E(m.d)+"</td><td>"+E(m.doc)+"</td><td class='b'>"+(i?"وارد":"منصرف")+"</td><td class='b bl'>"+N(m.c)+"</td>"+(wt?"<td>"+N(m.w)+"</td>":"")+(nt?"<td>"+E(m.wo)+"</td><td class='l'>"+E(m.p)+"</td><td class='l'>"+E(m.h)+"</td><td class='l'>"+E(m.note)+"</td>":"")+"</tr>"});
  const h="<th>التاريخ</th><th>رقم الأذن</th><th>الحركة</th><th>العدد</th>"+(wt?"<th>الوزن</th>":"")+(nt?"<th>أمر الشغل</th><th>الجهة (وارد من / منصرف إلى)</th><th>المخزن / طبلية</th><th>ملاحظات</th>":"");
  $("pa").innerHTML=PH("مخزن حجاج — بيان حركة صنف")+"<p style='font-size:16px;font-weight:700'>"+E(n.trim())+"</p><p>الرصيد الحالي: "+N(o.bn)+" عدد"+(wt?" · "+N(nwv(o,o.bw))+" وزن":"")+" · إجمالي الوارد "+N(ci)+(wt?" ("+N(wi)+" وزن)":"")+" · إجمالي المنصرف "+N(co)+(wt?" ("+N(wo)+" وزن)":"")+" · تاريخ الطباعة "+new Date().toLocaleDateString("ar-EG")+"</p><table><thead><tr>"+h+"</tr></thead><tbody>"+(b||"<tr><td colspan=9>مفيش حركات</td></tr>")+"</tbody></table>";
- window.print()}
+ outPrint("بيان حركة صنف "+n.trim())}
 function doPrint(pick,full,nt){const P=isP(CAT),W2=isW(CAT),bal=TAB==="bal",cn=(CT().find(c=>c.id===CAT)||{}).n||"";
  const E=x=>esc(x==null||x===""?"":x),N=x=>x==null?"-":x===0?"0":fm(x),wt=!P||W2;
  const tt=bal?"الرصيد":TAB==="in"?"الإضافات":"المنصرف";let h,b="",rows=LIST.filter(x=>!pick||pick.has(bal?x.n:x.name));
@@ -337,7 +363,7 @@ function doPrint(pick,full,nt){const P=isP(CAT),W2=isW(CAT),bal=TAB==="bal",cn=(
  else{h="<th>التاريخ</th><th>رقم الأذن</th><th>امر الشغل</th><th>الصنف</th>"+(wt?"<th>وزن</th>":"")+"<th>عدد</th><th>"+(TAB==="in"?"وارد من":"منصرف الى")+"</th><th>ملاحظات</th>";
   rows.forEach(m=>{b+="<tr><td>"+E(m.d)+"</td><td>"+E(m.doc)+"</td><td>"+E(m.wo)+"</td><td class='l nmc'>"+E(m.name.trim())+"</td>"+(wt?"<td>"+N(m.w)+"</td>":"")+"<td class='b bl'>"+N(m.c)+"</td><td class='l'>"+E(m.p)+"</td><td class='l'>"+E([m.h,m.note].filter(Boolean).join(" - "))+"</td></tr>"})}
  $("pa").innerHTML=PH("مخزن حجاج — "+E(cn)+" — "+(MK?"بيان "+tt:tt))+(MK&&bal&&nt&&CAT==="mkL"?"<p><b>ملحوظة:</b> التفاصيل مكتوبة بشكل: رقم اللفة / الوزن بالكيلو (مثال 99/4000). الرقم اللي لوحده (–/1376) هو الوزن.</p>":"")+"<p>"+rows.length+" "+(bal?"صنف":"حركة")+(pick?" (أصناف مختارة)":"")+" · تاريخ الطباعة "+new Date().toLocaleDateString("ar-EG")+" · آخر تحديث "+E($("asof").textContent)+"</p><table><thead><tr>"+h+"</tr></thead><tbody>"+b+"</tbody></table>";
- window.print()}
+ outPrint(cn+" "+tt)}
 $("pr").onclick=()=>{if(matchMedia("(pointer:coarse)").matches||innerWidth<700)doPrint(null,false,MK);else openPD()};   /* موبايل: طباعة على طول بدون نافذة الاختيار */$("mk").onclick=()=>{MK=!MK;document.body.classList.toggle("mk",MK);$("mk").classList.toggle("on",MK);$("mk").textContent=MK?"📣 تسويق ✓":"📣 تسويق";OPEN=null;OPM=null;fillCs();if(VIEW==="sm")setCat(null);else setCat(CT()[0].id)};window.addEventListener("afterprint",()=>{$("pa").innerHTML=""});
 function setCat(c){CAT=c;fillCs();$("cs").value=c||CT()[0].id;const pp=isP(c);if(pp&&W!=="all"){W="all";$("w").value="all"}$("w").style.display=$("wl").style.display=pp?"none":"";document.body.classList.toggle("hm",VIEW==="sm"&&c===null);$("bk").style.display=VIEW==="sm"&&c===null?"none":"";$("gw").scrollTop=0;$("cv").scrollTop=0;$("pr").style.display=c===null?"none":"";if(M.size)run()}
 function fillCs(){let o=CT().map(c=>[c.id,c.n]);if([...M.values()].some(x=>catOf(x.n)==="ot"))o.push(["ot","أخرى"]);const h=o.map(x=>'<option value="'+x[0]+'">'+x[1]+"</option>").join("");if($("cs").innerHTML!==h)$("cs").innerHTML=h}
